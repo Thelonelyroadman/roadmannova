@@ -1,0 +1,244 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Become a Seller | RoadmanNova</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:Arial,sans-serif;
+  background:#080d1c;
+  color:white;
+  min-height:100vh;
+}
+header{
+  padding:20px 7%;
+  background:#10182b;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:15px;
+}
+.logo{font-size:24px;font-weight:800}
+.logo span{color:#8b72ff}
+header a{color:white;text-decoration:none}
+.container{
+  max-width:650px;
+  margin:45px auto;
+  padding:20px;
+}
+.form-box{
+  background:#111a30;
+  padding:35px;
+  border-radius:15px;
+  border:1px solid #293653;
+}
+h1{
+  color:#a78bfa;
+  margin-bottom:12px;
+}
+.intro{
+  color:#aab3c7;
+  line-height:1.6;
+  margin-bottom:25px;
+}
+label{
+  display:block;
+  margin:17px 0 8px;
+}
+input,select,textarea{
+  width:100%;
+  padding:13px;
+  border-radius:8px;
+  border:1px solid #34415f;
+  background:#0b1326;
+  color:white;
+  outline:none;
+}
+textarea{min-height:120px;resize:vertical}
+input:focus,select:focus,textarea:focus{
+  border-color:#8b5cf6;
+}
+button{
+  width:100%;
+  padding:14px;
+  margin-top:22px;
+  border:0;
+  border-radius:8px;
+  background:linear-gradient(90deg,#7c3aed,#a855f7);
+  color:white;
+  font-size:16px;
+  font-weight:bold;
+  cursor:pointer;
+}
+button:disabled{opacity:.6;cursor:wait}
+#message{
+  margin-top:18px;
+  line-height:1.6;
+  font-size:14px;
+}
+footer{
+  text-align:center;
+  color:#aab3c7;
+  padding:25px;
+  font-size:13px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">ROADMAN<span>NOVA</span></div>
+  <a href="dashboard.html">Back to Dashboard</a>
+</header>
+
+<main class="container">
+  <div class="form-box">
+
+    <h1>Become a Seller</h1>
+
+    <p class="intro">
+      Start your journey as a RoadmanNova seller.
+      Tell us about your shop and what you want to offer
+      to customers around the world.
+    </p>
+
+    <form id="sellerForm">
+
+      <label for="storeName">Store Name</label>
+      <input
+        type="text"
+        id="storeName"
+        placeholder="Enter your store name"
+        required
+      >
+
+      <label for="sellerType">What do you want to sell?</label>
+      <select id="sellerType" required>
+        <option value="">Choose your seller category</option>
+        <option value="Physical Products">Physical Products</option>
+        <option value="Digital Products">Digital Products</option>
+        <option value="Professional Services">Professional Services</option>
+        <option value="Multiple Categories">Multiple Categories</option>
+      </select>
+
+      <label for="country">Country</label>
+      <input
+        type="text"
+        id="country"
+        placeholder="Enter your country"
+        required
+      >
+
+      <label for="description">Tell us about your business</label>
+      <textarea
+        id="description"
+        placeholder="Describe your products, services or business idea..."
+        required
+      ></textarea>
+
+      <button type="submit" id="submitButton">
+        Submit Seller Application
+      </button>
+
+      <p id="message"></p>
+
+    </form>
+
+  </div>
+</main>
+
+<footer>
+  © 2026 RoadmanNova. One World. One Marketplace.
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "https://sklfhctpuiyulnqaetla.supabase.co";
+const SUPABASE_KEY = "sb_publishable_22D2ypQZ2TA5cURrf1_wPA_ELX6w8ve";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const form = document.getElementById("sellerForm");
+const message = document.getElementById("message");
+const submitButton = document.getElementById("submitButton");
+
+let currentUser = null;
+
+async function checkUser() {
+  const { data, error } = await supabaseClient.auth.getUser();
+
+  if (error || !data.user) {
+    window.location.replace("login.html");
+    return;
+  }
+
+  currentUser = data.user;
+
+  const savedCountry = data.user.user_metadata?.country;
+
+  if (savedCountry) {
+    document.getElementById("country").value = savedCountry;
+  }
+}
+
+form.addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  if (!currentUser) {
+    message.style.color = "#f87171";
+    message.textContent = "Please log in before applying.";
+    return;
+  }
+
+  const storeName = document.getElementById("storeName").value.trim();
+  const sellerType = document.getElementById("sellerType").value;
+  const country = document.getElementById("country").value.trim();
+  const description = document.getElementById("description").value.trim();
+
+  submitButton.disabled = true;
+  submitButton.textContent = "Submitting...";
+  message.textContent = "";
+
+  try {
+    const { error } = await supabaseClient
+      .from("seller_applications")
+      .insert({
+        user_id: currentUser.id,
+        store_name: storeName,
+        seller_type: sellerType,
+        country: country,
+        description: description
+      });
+
+    if (error) throw error;
+
+    message.style.color = "#86efac";
+    message.textContent =
+      "Your seller application has been submitted successfully!";
+
+    form.reset();
+
+  } catch (error) {
+    message.style.color = "#f87171";
+    message.textContent = error.message;
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = "Submit Seller Application";
+  }
+});
+
+checkUser();
+</script>
+
+</body>
+</html>
