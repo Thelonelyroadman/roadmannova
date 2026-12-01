@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,14 +6,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RoadmanNova | Global Marketplace</title>
 <meta name="description" content="Discover products, digital downloads and professional services around the world.">
+
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Arial,sans-serif;background:#f7f8fc;color:#172033}
 header{background:#10182b;color:white;padding:20px 7%;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
 .logo{font-size:25px;font-weight:800;color:white}
 .logo span{color:#8b72ff}
-nav{display:flex;gap:20px;flex-wrap:wrap}
+nav{display:flex;gap:20px;flex-wrap:wrap;align-items:center}
 nav a{color:white;text-decoration:none;font-size:14px}
+.auth-link{background:#7755ed;padding:10px 14px;border-radius:7px}
+.logout-btn{background:#34415f;color:white;border:0;padding:10px 14px;border-radius:7px;cursor:pointer}
+#welcomeMessage{font-size:13px;color:#c4cbe0}
 .hero{padding:85px 7%;background:linear-gradient(120deg,#10182b,#283c78,#7548c9);color:white}
 .hero h1{font-size:clamp(36px,6vw,62px);max-width:700px;line-height:1.1}
 .hero p{font-size:18px;color:#e0e5ff;margin:20px 0;max-width:600px;line-height:1.6}
@@ -39,17 +44,30 @@ footer{background:#10182b;color:white;padding:35px 7%;line-height:2}
 footer p{color:#c4cbe0}
 footer a{color:#c4cbe0;margin-right:15px}
 .notice{text-align:center;color:#68738a;font-size:12px;padding:15px}
-@media(max-width:600px){header{padding:18px 5%}.hero{padding:65px 5%}section{padding:42px 5%}.search button{padding:12px}}
+@media(max-width:600px){
+  header{padding:18px 5%}
+  .hero{padding:65px 5%}
+  section{padding:42px 5%}
+  .search button{padding:12px}
+}
 </style>
 </head>
+
 <body>
+
 <header>
   <div class="logo">ROADMAN<span>NOVA</span></div>
+
   <nav>
     <a href="#home">Home</a>
     <a href="#categories">Categories</a>
     <a href="#products">Explore</a>
     <a href="#seller">Become a Seller</a>
+
+    <span id="welcomeMessage" hidden></span>
+    <a href="login.html" id="loginLink" class="auth-link">Log In</a>
+    <a href="signup.html" id="signupLink" class="auth-link">Create Account</a>
+    <button id="logoutButton" class="logout-btn" hidden>Log Out</button>
   </nav>
 </header>
 
@@ -57,6 +75,7 @@ footer a{color:#c4cbe0;margin-right:15px}
 <section class="hero" id="home">
   <h1>Discover More.<br>Trade Without Borders.</h1>
   <p>Shop products, discover digital downloads and find talented professionals from around the world.</p>
+
   <div class="search">
     <input id="searchInput" placeholder="What are you looking for?">
     <button onclick="searchProducts()">Search</button>
@@ -66,6 +85,7 @@ footer a{color:#c4cbe0;margin-right:15px}
 <section id="categories">
   <h2>Explore Our Marketplace</h2>
   <p class="sub">Everything you need, all in one place.</p>
+
   <div class="categories">
     <div class="category"><div class="emoji">🛍️</div><h3>Physical Products</h3><p>Fashion, electronics and accessories.</p></div>
     <div class="category"><div class="emoji">💻</div><h3>Digital Products</h3><p>E-books, templates and courses.</p></div>
@@ -77,30 +97,38 @@ footer a{color:#c4cbe0;margin-right:15px}
 <section id="products">
   <h2>Discover RoadmanNova</h2>
   <p class="sub">A preview of what our marketplace will offer.</p>
+
   <div class="products" id="productGrid">
     <article class="product" data-search="fashion shoes sneakers">
       <div class="product-img">👟</div>
       <div class="product-info"><span class="tag">Physical product</span><h3>Fashion & Sneakers</h3><p>Discover styles from independent sellers.</p><button onclick="comingSoon()">Explore products</button></div>
     </article>
+
     <article class="product" data-search="ebook books digital learning">
       <div class="product-img">📚</div>
       <div class="product-info"><span class="tag">Digital product</span><h3>E-books & Learning</h3><p>Digital knowledge and learning resources.</p><button onclick="comingSoon()">Explore downloads</button></div>
     </article>
+
     <article class="product" data-search="graphic design creative logo">
       <div class="product-img">🎨</div>
       <div class="product-info"><span class="tag">Professional service</span><h3>Graphic Design</h3><p>Find creative professionals for your projects.</p><button onclick="comingSoon()">Explore services</button></div>
     </article>
+
     <article class="product" data-search="electronics technology gadgets">
       <div class="product-img">📱</div>
       <div class="product-info"><span class="tag">Physical product</span><h3>Electronics</h3><p>Explore technology and useful gadgets.</p><button onclick="comingSoon()">Explore products</button></div>
     </article>
   </div>
+
   <p class="notice">These are demonstration listings. Real seller listings will be added as we build the platform.</p>
 </section>
 
 <section id="seller">
   <div class="seller">
-    <div><h2>Become a RoadmanNova Seller</h2><p>Bring your products, digital creations and services to a global audience.</p></div>
+    <div>
+      <h2>Become a RoadmanNova Seller</h2>
+      <p>Bring your products, digital creations and services to a global audience.</p>
+    </div>
     <button class="primary" onclick="comingSoon()">Start Selling</button>
   </div>
 </section>
@@ -117,27 +145,88 @@ footer a{color:#c4cbe0;margin-right:15px}
 function comingSoon(){
   alert("RoadmanNova marketplace features are coming soon!");
 }
+
 function searchProducts(){
-  const term=document.getElementById("searchInput").value.toLowerCase().trim();
-  const cards=document.querySelectorAll(".product");
-  cards.forEach(card=>{
-    card.style.display=card.dataset.search.includes(term)?"block":"none";
+  const term = document.getElementById("searchInput").value.toLowerCase().trim();
+  const cards = document.querySelectorAll(".product");
+
+  cards.forEach(card => {
+    card.style.display = card.dataset.search.includes(term) ? "block" : "none";
   });
+
   document.getElementById("products").scrollIntoView({behavior:"smooth"});
 }
 </script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
-  const SUPABASE_URL = "https://sklfhctpuiyulnqaetla.supabase.co/rest/v1/";
-  const SUPABASE_KEY = "sb_publishable_22D2ypQZ2TA5cURrf1_wPA_ELX6w8ve";
+const SUPABASE_URL = "https://sklfhctpuiyulnqaetla.supabase.co";
+const SUPABASE_KEY = "sb_publishable_22D2ypQZ2TA5cURrf1_wPA_ELX6w8ve";
 
-  const supabaseClient = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-  );
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 
-  console.log("RoadmanNova connected to Supabase!");
+const loginLink = document.getElementById("loginLink");
+const signupLink = document.getElementById("signupLink");
+const logoutButton = document.getElementById("logoutButton");
+const welcomeMessage = document.getElementById("welcomeMessage");
+
+function updateAuthUI(session) {
+  if (session && session.user) {
+    loginLink.hidden = true;
+    signupLink.hidden = true;
+    logoutButton.hidden = false;
+    welcomeMessage.hidden = false;
+
+    const name = session.user.user_metadata?.full_name;
+    welcomeMessage.textContent = name
+      ? "Welcome, " + name
+      : "Welcome back!";
+  } else {
+    loginLink.hidden = false;
+    signupLink.hidden = false;
+    logoutButton.hidden = true;
+    welcomeMessage.hidden = true;
+    welcomeMessage.textContent = "";
+  }
+}
+
+async function loadUserSession() {
+  const { data, error } = await supabaseClient.auth.getSession();
+
+  if (error) {
+    console.error("Could not check login status:", error.message);
+    return;
+  }
+
+  updateAuthUI(data.session);
+}
+
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  updateAuthUI(session);
+});
+
+logoutButton.addEventListener("click", async function() {
+  logoutButton.disabled = true;
+
+  const { error } = await supabaseClient.auth.signOut();
+
+  logoutButton.disabled = false;
+
+  if (error) {
+    alert("Could not log out: " + error.message);
+    return;
+  }
+
+  alert("You have successfully logged out.");
+  updateAuthUI(null);
+});
+
+loadUserSession();
 </script>
+
 </body>
 </html>
