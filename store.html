@@ -1,0 +1,299 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Store | RoadmanNova</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f4f5fa;color:#172033}
+header{background:#10182b;color:white;padding:22px 7%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px}
+header h2{color:#a78bfa}
+header a{color:white;text-decoration:none}
+main{max-width:1050px;margin:35px auto;padding:0 20px}
+.welcome{background:linear-gradient(120deg,#312e81,#7c3aed);color:white;padding:30px;border-radius:15px;margin-bottom:25px}
+.panel{background:white;padding:25px;border-radius:13px;margin-bottom:25px;box-shadow:0 4px 15px #0000000b}
+h2{margin-bottom:18px}
+input,select,textarea{width:100%;padding:13px;margin:8px 0 16px;border:1px solid #d8dce6;border-radius:7px;font-size:15px}
+textarea{min-height:100px;resize:vertical}
+label{font-weight:bold;font-size:14px}
+button{padding:12px 18px;border:0;border-radius:7px;background:#6d28d9;color:white;cursor:pointer;font-weight:bold}
+button:disabled{opacity:.5;cursor:not-allowed}
+.product{border:1px solid #e5e7eb;border-radius:10px;padding:18px;margin:15px 0}
+.product img{width:100%;max-width:230px;height:150px;object-fit:cover;border-radius:8px;margin-bottom:12px}
+.product p{margin:8px 0;color:#64748b;line-height:1.5}
+.delete{background:#dc2626;margin-top:10px}
+#message{margin:15px 0;color:#475569;line-height:1.5}
+.muted{color:#64748b}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>ROADMANOVA SELLER</h2>
+<a href="dashboard.html">My Dashboard</a>
+</header>
+
+<main>
+
+<section class="welcome">
+<h1 id="storeWelcome">My Store</h1>
+<p>Manage your products and grow your business on RoadmanNova.</p>
+</section>
+
+<section class="panel" id="productFormPanel" hidden>
+<h2>Add a New Product</h2>
+
+<form id="productForm">
+
+<label>Product Name</label>
+<input id="productName" required maxlength="100" placeholder="Enter product name">
+
+<label>Category</label>
+<select id="category" required>
+<option value="">Choose category</option>
+<option value="Fashion">Fashion</option>
+<option value="Electronics">Electronics</option>
+<option value="Home & Living">Home & Living</option>
+<option value="Digital Products">Digital Products</option>
+<option value="Professional Services">Professional Services</option>
+<option value="Other">Other</option>
+</select>
+
+<label>Description</label>
+<textarea id="description" required maxlength="2000" placeholder="Describe your product or service"></textarea>
+
+<label>Price</label>
+<input id="price" type="number" min="0" step="0.01" required placeholder="Enter price">
+
+<label>Currency</label>
+<select id="currency">
+<option value="GHS">GHS - Ghana Cedis</option>
+<option value="USD">USD - US Dollars</option>
+</select>
+
+<label>Product Image URL (optional)</label>
+<input id="imageUrl" type="url" placeholder="https://example.com/image.jpg">
+
+<button type="submit" id="submitButton">Add Product</button>
+
+</form>
+</section>
+
+<section class="panel">
+<h2>My Products</h2>
+<p id="message">Loading your store...</p>
+<div id="productList"></div>
+</section>
+
+</main>
+
+<script>
+const SUPABASE_URL = "https://sklfhctpuiyulnqaetla.supabase.co";
+const SUPABASE_KEY = "sb_publishable_22D2ypQZ2TA5cURrf1_wPA_ELX6w8ve";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+let currentUser = null;
+
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#039;"
+  })[character]);
+}
+
+async function initializeStore(){
+
+  const {data:{user},error} =
+    await supabaseClient.auth.getUser();
+
+  if(error || !user){
+    window.location.href = "login.html";
+    return;
+  }
+
+  currentUser = user;
+
+  const {data:application,error:applicationError} =
+    await supabaseClient
+      .from("seller_applications")
+      .select("store_name,status")
+      .eq("user_id",user.id)
+      .order("created_at",{ascending:false})
+      .limit(1)
+      .maybeSingle();
+
+  if(applicationError){
+    document.getElementById("message").textContent =
+      "Could not check your seller status. Please refresh.";
+    return;
+  }
+
+  if(!application || application.status !== "approved"){
+    document.getElementById("message").textContent =
+      "Access unavailable. Only approved sellers can manage a store.";
+    return;
+  }
+
+  document.getElementById("storeWelcome").textContent =
+    "Welcome to " + application.store_name;
+
+  document.getElementById("productFormPanel").hidden = false;
+
+  await loadProducts();
+}
+
+async function loadProducts(){
+
+  const message = document.getElementById("message");
+  const productList = document.getElementById("productList");
+
+  message.textContent = "Loading your products...";
+  productList.innerHTML = "";
+
+  const {data:products,error} =
+    await supabaseClient
+      .from("products")
+      .select("*")
+      .eq("seller_id",currentUser.id)
+      .order("created_at",{ascending:false});
+
+  if(error){
+    message.textContent = "Could not load products: " + error.message;
+    return;
+  }
+
+  if(!products || products.length === 0){
+    message.textContent = "You haven't added any products yet.";
+    return;
+  }
+
+  message.textContent = products.length + " product(s) in your store.";
+
+  products.forEach(product => {
+
+    const item = document.createElement("article");
+    item.className = "product";
+
+    let image = "";
+    if(product.image_url){
+      try{
+        const parsed = new URL(product.image_url);
+        if(parsed.protocol === "https:" || parsed.protocol === "http:"){
+          image = `<img src="${escapeHTML(parsed.href)}" alt="${escapeHTML(product.product_name)}">`;
+        }
+      }catch(e){}
+    }
+
+    item.innerHTML = `
+      ${image}
+      <h3>${escapeHTML(product.product_name)}</h3>
+      <p>${escapeHTML(product.category)}</p>
+      <p>${escapeHTML(product.description)}</p>
+      <p><strong>Price: ${escapeHTML(product.currency)} ${Number(product.price).toFixed(2)}</strong></p>
+      <button class="delete" data-id="${escapeHTML(product.id)}">Delete Product</button>
+    `;
+
+    productList.appendChild(item);
+  });
+}
+
+document.getElementById("productForm").addEventListener("submit",async function(event){
+
+  event.preventDefault();
+
+  const button = document.getElementById("submitButton");
+  button.disabled = true;
+  button.textContent = "Adding...";
+
+  const imageInput = document.getElementById("imageUrl").value.trim();
+
+  let imageUrl = null;
+
+  if(imageInput){
+    try{
+      const parsed = new URL(imageInput);
+      if(parsed.protocol !== "https:" && parsed.protocol !== "http:"){
+        throw new Error("Invalid image URL");
+      }
+      imageUrl = parsed.href;
+    }catch(e){
+      alert("Please enter a valid image URL starting with http:// or https://");
+      button.disabled = false;
+      button.textContent = "Add Product";
+      return;
+    }
+  }
+
+  const product = {
+    seller_id: currentUser.id,
+    product_name: document.getElementById("productName").value.trim(),
+    category: document.getElementById("category").value,
+    description: document.getElementById("description").value.trim(),
+    price: Number(document.getElementById("price").value),
+    currency: document.getElementById("currency").value,
+    image_url: imageUrl
+  };
+
+  const {error} = await supabaseClient
+    .from("products")
+    .insert(product);
+
+  button.disabled = false;
+  button.textContent = "Add Product";
+
+  if(error){
+    alert("Could not add product: " + error.message);
+    return;
+  }
+
+  alert("Your product has been added successfully!");
+
+  document.getElementById("productForm").reset();
+
+  await loadProducts();
+});
+
+document.getElementById("productList").addEventListener("click",async function(event){
+
+  const button = event.target.closest("button[data-id]");
+  if(!button) return;
+
+  if(!confirm("Are you sure you want to delete this product?")){
+    return;
+  }
+
+  button.disabled = true;
+
+  const {error} = await supabaseClient
+    .from("products")
+    .delete()
+    .eq("id",button.dataset.id)
+    .eq("seller_id",currentUser.id);
+
+  if(error){
+    alert("Could not delete product: " + error.message);
+    button.disabled = false;
+    return;
+  }
+
+  alert("Product deleted successfully!");
+  await loadProducts();
+});
+
+initializeStore();
+</script>
+
+</body>
+</html>
