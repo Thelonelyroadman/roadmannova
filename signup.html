@@ -1,0 +1,238 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account | RoadmanNova</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #080d1c;
+      padding: 20px;
+      color: white;
+    }
+
+    .signup-box {
+      width: 100%;
+      max-width: 430px;
+      background: #111a30;
+      padding: 35px;
+      border-radius: 16px;
+      border: 1px solid #293653;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 10px;
+      color: #a78bfa;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #aab3c7;
+      margin-bottom: 25px;
+      font-size: 14px;
+    }
+
+    label {
+      display: block;
+      margin: 15px 0 7px;
+      font-size: 14px;
+    }
+
+    input {
+      width: 100%;
+      padding: 13px;
+      border-radius: 8px;
+      border: 1px solid #34415f;
+      background: #0b1326;
+      color: white;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: #8b5cf6;
+    }
+
+    button {
+      width: 100%;
+      margin-top: 22px;
+      padding: 14px;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(90deg, #7c3aed, #a855f7);
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    #message {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .links {
+      text-align: center;
+      margin-top: 22px;
+      font-size: 14px;
+      color: #aab3c7;
+    }
+
+    a {
+      color: #a78bfa;
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="signup-box">
+    <h1>RoadmanNova</h1>
+    <p class="subtitle">Create your global marketplace account</p>
+
+    <form id="signupForm">
+
+      <label for="fullName">Full Name</label>
+      <input
+        type="text"
+        id="fullName"
+        placeholder="Enter your full name"
+        required
+      >
+
+      <label for="email">Email Address</label>
+      <input
+        type="email"
+        id="email"
+        placeholder="Enter your email"
+        required
+      >
+
+      <label for="country">Country</label>
+      <input
+        type="text"
+        id="country"
+        placeholder="Enter your country"
+        required
+      >
+
+      <label for="password">Password</label>
+      <input
+        type="password"
+        id="password"
+        placeholder="Create a password (at least 8 characters)"
+        minlength="8"
+        required
+      >
+
+      <button type="submit" id="signupButton">
+        Create Account
+      </button>
+
+      <p id="message"></p>
+
+    </form>
+
+    <div class="links">
+      Already have an account?
+      <a href="login.html">Log in</a>
+      <br><br>
+      <a href="index.html">Back to Home</a>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <script>
+    const SUPABASE_URL = "https://sklfhctpuiyulnqaetla.supabase.co/rest/v1/";
+    const SUPABASE_KEY = "sb_publishable_22D2ypQZ2TA5cURrf1_wPA_ELX6w8ve";
+
+    const supabaseClient = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
+
+    const signupForm = document.getElementById("signupForm");
+    const message = document.getElementById("message");
+    const signupButton = document.getElementById("signupButton");
+
+    signupForm.addEventListener("submit", async function(event) {
+      event.preventDefault();
+
+      const fullName = document.getElementById("fullName").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const country = document.getElementById("country").value.trim();
+      const password = document.getElementById("password").value;
+
+      if (!fullName || !email || !country || password.length < 8) {
+        message.style.color = "#f87171";
+        message.textContent = "Please complete all fields. Password must be at least 8 characters.";
+        return;
+      }
+
+      signupButton.disabled = true;
+      signupButton.textContent = "Creating account...";
+      message.textContent = "";
+
+      try {
+        const { data, error } = await supabaseClient.auth.signUp({
+          email: email,
+          password: password,
+          options: {
+            data: {
+              full_name: fullName,
+              country: country
+            },
+            emailRedirectTo: window.location.origin + "/"
+          }
+        });
+
+        if (error) throw error;
+
+        message.style.color = "#86efac";
+
+        if (data.session) {
+          message.textContent = "Your account has been created successfully!";
+        } else {
+          message.textContent = "Account created! Please check your email and click the confirmation link.";
+        }
+
+        signupForm.reset();
+
+      } catch (error) {
+        message.style.color = "#f87171";
+        message.textContent = error.message;
+      } finally {
+        signupButton.disabled = false;
+        signupButton.textContent = "Create Account";
+      }
+    });
+  </script>
+
+</body>
+</html>
