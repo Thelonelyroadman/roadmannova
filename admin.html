@@ -1,0 +1,203 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RoadmanNova | Admin Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f4f5fa;color:#172033}
+header{background:#10182b;color:white;padding:22px 7%;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+header h2{color:#a78bfa}
+header a{color:white;text-decoration:none}
+main{max-width:1100px;margin:40px auto;padding:0 20px}
+h1{margin-bottom:10px}
+.subtitle{color:#64748b;margin-bottom:25px}
+.panel{background:white;padding:25px;border-radius:14px;box-shadow:0 4px 20px #0000000b;overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:750px}
+th,td{text-align:left;padding:14px;border-bottom:1px solid #e5e7eb;font-size:14px;vertical-align:top}
+th{background:#f8fafc}
+.status{font-weight:bold;text-transform:uppercase}
+.pending{color:#b45309}
+.approved{color:#15803d}
+.rejected{color:#dc2626}
+button{border:0;padding:9px 12px;border-radius:6px;color:white;cursor:pointer;margin:3px}
+.approve{background:#15803d}
+.reject{background:#dc2626}
+.refresh{background:#6d28d9;margin-bottom:18px}
+#message{margin:20px 0;color:#475569}
+.muted{color:#64748b}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>ROADMANOVA ADMIN</h2>
+<a href="index.html">View Marketplace</a>
+</header>
+
+<main>
+<h1>Seller Applications</h1>
+<p class="subtitle">Review and manage RoadmanNova seller applications.</p>
+
+<button class="refresh" id="refreshButton">Refresh Applications</button>
+
+<div class="panel">
+<div id="message">Checking administrator access...</div>
+
+<table id="applicationsTable" hidden>
+<thead>
+<tr>
+<th>Store</th>
+<th>Seller Type</th>
+<th>Country</th>
+<th>Description</th>
+<th>Status</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="applicationsBody"></tbody>
+</table>
+</div>
+
+</main>
+
+<script>
+const SUPABASE_URL = "https://sklfhctpuiyulnqaetla.supabase.co";
+const SUPABASE_KEY = "sb_publishable_22D2ypQZ2TA5cURrf1_wPA_ELX6w8ve";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const message = document.getElementById("message");
+const table = document.getElementById("applicationsTable");
+const body = document.getElementById("applicationsBody");
+
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#039;"
+  })[character]);
+}
+
+async function checkAdmin(){
+
+  const {data:{user},error} =
+    await supabaseClient.auth.getUser();
+
+  if(error || !user){
+    window.location.href = "login.html";
+    return;
+  }
+
+  const {data:admin,error:adminError} =
+    await supabaseClient
+      .from("admin_users")
+      .select("user_id")
+      .eq("user_id",user.id)
+      .maybeSingle();
+
+  if(adminError || !admin){
+    message.textContent = "Access denied. This account is not an administrator.";
+    return;
+  }
+
+  await loadApplications();
+}
+
+async function loadApplications(){
+
+  message.textContent = "Loading seller applications...";
+  table.hidden = true;
+  body.innerHTML = "";
+
+  const {data:applications,error} =
+    await supabaseClient
+      .from("seller_applications")
+      .select("*")
+      .order("created_at",{ascending:false});
+
+  if(error){
+    message.textContent = "Could not load applications: " + error.message;
+    return;
+  }
+
+  if(!applications || applications.length === 0){
+    message.textContent = "No seller applications have been submitted yet.";
+    return;
+  }
+
+  applications.forEach(application => {
+
+    const status = application.status || "pending";
+
+    const row = document.createElement("tr");
+
+    row.innerHTML = `
+      <td>${escapeHTML(application.store_name)}</td>
+      <td>${escapeHTML(application.seller_type)}</td>
+      <td>${escapeHTML(application.country)}</td>
+      <td>${escapeHTML(application.description)}</td>
+      <td class="status ${escapeHTML(status)}">
+        ${escapeHTML(status)}
+      </td>
+      <td>
+        <button class="approve" data-id="${escapeHTML(application.id)}" data-status="approved">Approve</button>
+        <button class="reject" data-id="${escapeHTML(application.id)}" data-status="rejected">Reject</button>
+      </td>
+    `;
+
+    body.appendChild(row);
+  });
+
+  table.hidden = false;
+  message.textContent = applications.length + " seller application(s) found.";
+}
+
+body.addEventListener("click", async function(event){
+
+  const button = event.target.closest("button[data-id]");
+
+  if(!button) return;
+
+  const id = button.dataset.id;
+  const status = button.dataset.status;
+
+  if(!confirm("Are you sure you want to mark this application as " + status + "?")){
+    return;
+  }
+
+  button.disabled = true;
+
+  const {error} = await supabaseClient
+    .from("seller_applications")
+    .update({status:status})
+    .eq("id",id);
+
+  if(error){
+    alert("Update failed: " + error.message);
+    button.disabled = false;
+    return;
+  }
+
+  alert("Seller application marked as " + status + ".");
+  await loadApplications();
+});
+
+document.getElementById("refreshButton")
+  .addEventListener("click",loadApplications);
+
+checkAdmin();
+</script>
+
+</body>
+</html>
