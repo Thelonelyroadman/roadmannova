@@ -4,209 +4,162 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Shopping Cart | RoadmanNova</title>
+<title>Your Cart | RoadmanNova</title>
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Arial,sans-serif;background:#f7f8fc;color:#172033}
-header{background:#10182b;color:white;padding:20px 7%;display:flex;justify-content:space-between;align-items:center}
-.logo{font-size:25px;font-weight:800}
-.logo span{color:#8b72ff}
-header a{color:white;text-decoration:none}
-main{max-width:1000px;margin:45px auto;padding:0 20px}
-h1{font-size:32px;margin-bottom:10px}
-.subtitle{color:#68738a;margin-bottom:30px}
-.cart-item{background:white;border-radius:12px;padding:18px;margin-bottom:15px;display:flex;gap:20px;align-items:center;box-shadow:0 4px 20px #1720330c}
-.cart-image{width:110px;height:110px;object-fit:cover;border-radius:9px;background:#eee}
-.item-info{flex:1}
-.item-info h3{margin-bottom:8px}
-.item-info p{color:#68738a;font-size:14px;margin-bottom:8px}
-.price{font-weight:bold;margin-top:8px}
-.quantity{display:flex;align-items:center;gap:12px;margin-top:12px}
-.quantity button,.remove{border:0;cursor:pointer;border-radius:6px;padding:8px 12px}
-.quantity button{background:#ecebff;color:#6044ca;font-weight:bold}
-.remove{background:#ffe8e8;color:#b42318;margin-top:10px}
-.summary{background:white;border-radius:12px;padding:25px;margin-top:25px}
+header{background:#11152b;color:white;padding:22px 7%;font-size:24px;font-weight:bold}
+main{max-width:950px;margin:40px auto;padding:20px}
+h1{margin-bottom:25px}
+.cart-item{display:flex;align-items:center;gap:18px;background:white;padding:18px;margin-bottom:15px;border-radius:12px;box-shadow:0 3px 12px #00000008}
+.cart-item img{width:90px;height:90px;object-fit:cover;border-radius:9px}
+.details{flex:1}
+.details h3{margin-bottom:8px}
+.details p{color:#687086;margin:5px 0}
+.quantity{display:flex;align-items:center;gap:12px;margin-top:10px}
+.quantity button,.remove{padding:7px 12px;border:0;border-radius:6px;cursor:pointer}
+.quantity button{background:#eee}
+.remove{background:#ffe8e8;color:#b42318}
+.summary{background:white;padding:22px;border-radius:12px;margin-top:25px}
 .summary h2{margin-bottom:15px}
-.summary p{color:#68738a;line-height:1.7}
-.total-line{font-weight:bold;font-size:19px;margin:15px 0}
+.total{font-size:22px;font-weight:bold;margin:15px 0}
 .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
-.primary,.secondary{padding:13px 20px;border-radius:7px;text-decoration:none;border:0;cursor:pointer;font-size:14px}
-.primary{background:#7755ed;color:white}
-.secondary{background:#ecebff;color:#6044ca}
-.empty{text-align:center;background:white;padding:45px 20px;border-radius:12px}
-.empty p{color:#68738a;margin:12px 0 22px}
-footer{text-align:center;padding:30px;color:#68738a}
+.actions a{display:inline-block;text-decoration:none;text-align:center;padding:15px 22px;border-radius:8px;font-weight:bold;flex:1}
+.shopping{background:#eee;color:#172033}
+.checkout{background:#6546df;color:white}
+.empty{text-align:center;background:white;padding:40px;border-radius:12px}
 @media(max-width:600px){
- .cart-item{align-items:flex-start;flex-wrap:wrap}
- .cart-image{width:85px;height:85px}
- .item-info{min-width:180px}
+.cart-item{align-items:flex-start;flex-wrap:wrap}
+.cart-item img{width:75px;height:75px}
+.details{min-width:180px}
 }
 </style>
 </head>
 
 <body>
 
-<header>
-  <div class="logo">ROADMAN<span>NOVA</span></div>
-  <a href="index.html">Continue Shopping</a>
-</header>
+<header>RoadmanNova</header>
 
 <main>
-  <h1>Your Shopping Cart 🛒</h1>
-  <p class="subtitle">Review the products you want to buy.</p>
+<h1>Your Shopping Cart</h1>
 
-  <div id="cartItems"></div>
-  <div id="cartSummary"></div>
+<div id="cartItems"></div>
+
+<div id="summary" class="summary" style="display:none">
+<h2>Order Summary</h2>
+<div id="total" class="total"></div>
+
+<div class="actions">
+<a class="shopping" href="index.html">Continue Shopping</a>
+<a class="checkout" href="checkout.html">Proceed to Checkout</a>
+</div>
+</div>
 </main>
-
-<footer>
-  © 2026 RoadmanNova. One World. One Marketplace.
-</footer>
 
 <script>
 const CART_KEY = "roadmannova_cart";
 
-const cartItems = document.getElementById("cartItems");
-const cartSummary = document.getElementById("cartSummary");
-
 function getCart(){
   try{
-    const saved = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
-    return Array.isArray(saved) ? saved : [];
-  }catch(error){
+    const cart = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
+    return Array.isArray(cart) ? cart : [];
+  }catch{
     return [];
   }
 }
 
 function saveCart(cart){
-  localStorage.setItem(CART_KEY, JSON.stringify(cart));
+  localStorage.setItem(CART_KEY,JSON.stringify(cart));
+}
+
+function money(amount,currency){
+  return new Intl.NumberFormat("en-GH",{
+    style:"currency",
+    currency:currency || "GHS"
+  }).format(Number(amount)||0);
 }
 
 function escapeHTML(value){
-  return String(value ?? "").replace(/[&<>"']/g, function(char){
-    return {
-      "&":"&amp;",
-      "<":"&lt;",
-      ">":"&gt;",
-      '"':"&quot;",
-      "'":"&#039;"
-    }[char];
-  });
-}
-
-function safeImageURL(value){
-  try{
-    const url = new URL(value);
-    if(url.protocol === "https:" || url.protocol === "http:"){
-      return url.href;
-    }
-  }catch(error){}
-  return "";
-}
-
-function money(value,currency){
-  return escapeHTML(currency) + " " + Number(value).toFixed(2);
+  return String(value ?? "").replace(/[&<>"']/g,char=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[char]);
 }
 
 function renderCart(){
-  const cart = getCart();
+  const cart=getCart();
+  const container=document.getElementById("cartItems");
+  const summary=document.getElementById("summary");
 
-  cartItems.innerHTML = "";
-  cartSummary.innerHTML = "";
-
-  if(cart.length === 0){
-    cartItems.innerHTML = `
+  if(cart.length===0){
+    container.innerHTML=`
       <div class="empty">
         <h2>Your cart is empty</h2>
-        <p>You haven't added any products yet.</p>
-        <a class="primary" href="index.html">Explore Products</a>
-      </div>
-    `;
+        <p style="margin:12px 0">You haven't added any products yet.</p>
+        <a href="index.html">Start Shopping</a>
+      </div>`;
+    summary.style.display="none";
     return;
   }
 
-  let totals = {};
+  container.innerHTML=cart.map((item,index)=>{
+    const name=item.product_name || item.name || "Product";
+    const price=Number(item.price)||0;
+    const quantity=Number(item.quantity)||1;
+    const image=item.image_url || item.image || "";
 
-  cart.forEach(function(item,index){
-    const quantity = Math.max(1,Number(item.quantity) || 1);
-    const price = Math.max(0,Number(item.price) || 0);
-    const currency = item.currency || "GHS";
-    const subtotal = price * quantity;
-
-    totals[currency] = (totals[currency] || 0) + subtotal;
-
-    const imageURL = safeImageURL(item.image_url);
-    const image = imageURL
-      ? `<img class="cart-image" src="${escapeHTML(imageURL)}" alt="${escapeHTML(item.product_name)}">`
-      : `<div class="cart-image"></div>`;
-
-    const card = document.createElement("div");
-    card.className = "cart-item";
-
-    card.innerHTML = `
-      ${image}
-      <div class="item-info">
-        <h3>${escapeHTML(item.product_name)}</h3>
-        <p>${escapeHTML(item.category || "Product")}</p>
-        <p>${money(price,currency)} each</p>
-        <div class="quantity">
-          <button data-action="minus" data-index="${index}">−</button>
-          <span>${quantity}</span>
-          <button data-action="plus" data-index="${index}">+</button>
+    return `
+      <div class="cart-item">
+        ${image ? `<img src="${escapeHTML(image)}" alt="${escapeHTML(name)}">` : ""}
+        <div class="details">
+          <h3>${escapeHTML(name)}</h3>
+          <p>${money(price,item.currency)}</p>
+          <div class="quantity">
+            <button onclick="changeQuantity(${index},-1)">−</button>
+            <strong>${quantity}</strong>
+            <button onclick="changeQuantity(${index},1)">+</button>
+            <button class="remove" onclick="removeItem(${index})">Remove</button>
+          </div>
         </div>
-        <div class="price">Subtotal: ${money(subtotal,currency)}</div>
-        <button class="remove" data-action="remove" data-index="${index}">Remove</button>
-      </div>
-    `;
-
-    cartItems.appendChild(card);
-  });
-
-  const totalHTML = Object.keys(totals).map(function(currency){
-    return `<p class="total-line">${escapeHTML(currency)} ${totals[currency].toFixed(2)}</p>`;
+        <strong>${money(price*quantity,item.currency)}</strong>
+      </div>`;
   }).join("");
 
-  cartSummary.innerHTML = `
-    <div class="summary">
-      <h2>Order Summary</h2>
-      <p>Your estimated total:</p>
-      ${totalHTML}
-      <p>Delivery fees and final payment will be calculated during checkout.</p>
-      <div class="actions">
-        <a class="secondary" href="index.html">Continue Shopping</a>
-      </div>
-      <p style="margin-top:18px">Secure checkout will be added after we connect the payment system.</p>
-    </div>
-  `;
+  const currencies=[...new Set(cart.map(item=>item.currency || "GHS"))];
+
+  if(currencies.length===1){
+    const total=cart.reduce((sum,item)=>
+      sum+(Number(item.price)||0)*(Number(item.quantity)||1),0);
+    document.getElementById("total").textContent=
+      "Estimated total: "+money(total,currencies[0]);
+  }else{
+    document.getElementById("total").textContent=
+      "Your cart contains multiple currencies. Please check each item.";
+  }
+
+  summary.style.display="block";
 }
 
-cartItems.addEventListener("click",function(event){
-  const button = event.target.closest("button[data-action]");
-  if(!button) return;
+function changeQuantity(index,change){
+  const cart=getCart();
+  if(!cart[index])return;
 
-  const cart = getCart();
-  const index = Number(button.dataset.index);
+  cart[index].quantity=(Number(cart[index].quantity)||1)+change;
 
-  if(!Number.isInteger(index) || !cart[index]) return;
-
-  const action = button.dataset.action;
-
-  if(action === "plus"){
-    cart[index].quantity = (Number(cart[index].quantity) || 1) + 1;
-  }
-
-  if(action === "minus"){
-    cart[index].quantity = Math.max(1,(Number(cart[index].quantity) || 1) - 1);
-  }
-
-  if(action === "remove"){
+  if(cart[index].quantity<1){
     cart.splice(index,1);
   }
 
   saveCart(cart);
   renderCart();
-});
+}
+
+function removeItem(index){
+  const cart=getCart();
+  cart.splice(index,1);
+  saveCart(cart);
+  renderCart();
+}
 
 renderCart();
 </script>
