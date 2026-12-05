@@ -1,1 +1,163 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkout | RoadmanNova</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f5f6fb;color:#172033}
+header{background:#11152b;color:white;padding:22px 7%;font-size:23px;font-weight:bold}
+main{max-width:750px;margin:40px auto;padding:25px}
+.panel{background:white;padding:28px;border-radius:14px;box-shadow:0 5px 25px #0000000c}
+h1{margin-bottom:10px}
+p{color:#687086;line-height:1.6}
+input{width:100%;padding:14px;margin:12px 0 20px;border:1px solid #d9dce7;border-radius:8px;font-size:16px}
+.item{padding:15px 0;border-bottom:1px solid #eee;display:flex;justify-content:space-between;gap:15px}
+button{width:100%;padding:16px;background:#6546df;color:white;border:0;border-radius:9px;font-size:16px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+#message{margin-top:15px;color:#c0392b}
+.small{font-size:13px;margin-top:15px}
+</style>
+</head>
+
+<body>
+<header>RoadmanNova</header>
+
+<main>
+<div class="panel">
+<h1>Secure Checkout</h1>
+<p>Review your order and enter your email to continue to Paystack.</p>
+
+<div id="cartItems"></div>
+
+<label for="email"><strong>Email address</strong></label>
+<input id="email" type="email" placeholder="you@example.com" required>
+
+<button id="payButton" onclick="startPayment()">Continue to Payment</button>
+
+<div id="message"></div>
+<p class="small">Payments are currently being tested. No real payment should be made during testing.</p>
+</div>
+</main>
+
+<script>
+const SUPABASE_URL = "https://sklfhctpuiyulnqaetla.supabase.co";
+
+// Replace this with your existing Supabase publishable key.
+// Do not use your Paystack Secret Key here.
+const SUPABASE_KEY = "sb_publishable_22D2ypQZ2TA5cURrf1_wPA_ELX6w8ve";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+const CART_KEY = "roadmannova_cart";
+let cart = [];
+
+function getCart() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+
+function showCart() {
+  cart = getCart();
+  const container = document.getElementById("cartItems");
+
+  if (!cart.length) {
+    container.innerHTML = "<p>Your cart is empty. Please add products before checkout.</p>";
+    document.getElementById("payButton").disabled = true;
+    return;
+  }
+
+  container.innerHTML = cart.map(item => {
+    const name = item.product_name || item.name || "Product";
+    const quantity = Number(item.quantity || 1);
+
+    return `
+      <div class="item">
+        <span>${escapeHTML(name)}</span>
+        <strong>Qty: ${quantity}</strong>
+      </div>
+    `;
+  }).join("");
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+async function startPayment() {
+  const button = document.getElementById("payButton");
+  const message = document.getElementById("message");
+  const email = document.getElementById("email").value.trim();
+
+  message.textContent = "";
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    message.textContent = "Please enter a valid email address.";
+    return;
+  }
+
+  cart = getCart();
+
+  if (!cart.length) {
+    message.textContent = "Your cart is empty.";
+    return;
+  }
+
+  const items = cart.map(item => ({
+    id: item.id,
+    quantity: Number(item.quantity || 1)
+  }));
+
+  if (items.some(item => !item.id || !Number.isInteger(item.quantity) || item.quantity < 1)) {
+    message.textContent = "Your cart contains an invalid product. Please return to shopping and add it again.";
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Preparing secure payment...";
+
+  try {
+    const { data, error } = await supabaseClient.functions.invoke(
+      "create-payment",
+      {
+        body: { items, email }
+      }
+    );
+
+    if (error) throw error;
+    if (!data || !data.authorization_url) {
+      throw new Error(data?.error || "Unable to start payment.");
+    }
+
+    window.location.href = data.authorization_url;
+
+  } catch (error) {
+    console.error(error);
+    message.textContent = error.message || "Payment could not be started. Please try again.";
+    button.disabled = false;
+    button.textContent = "Continue to Payment";
+  }
+}
+
+showCart();
+</script>
+</body>
+</html>
+
