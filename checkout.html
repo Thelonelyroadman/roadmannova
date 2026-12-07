@@ -19,7 +19,7 @@ input{width:100%;padding:14px;margin:12px 0 20px;border:1px solid #d9dce7;border
 .item{padding:15px 0;border-bottom:1px solid #eee;display:flex;justify-content:space-between;gap:15px}
 button{width:100%;padding:16px;background:#6546df;color:white;border:0;border-radius:9px;font-size:16px;font-weight:bold;cursor:pointer}
 button:disabled{opacity:.5;cursor:not-allowed}
-#message{margin-top:15px;color:#c0392b}
+#message{margin-top:15px;color:#c0392b;line-height:1.6;overflow-wrap:anywhere}
 .small{font-size:13px;margin-top:15px}
 </style>
 </head>
@@ -39,7 +39,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
 <button id="payButton" onclick="startPayment()">Continue to Payment</button>
 
-<div id="message"></div>
+<div id="message" role="alert"></div>
 <p class="small">Payments are currently being tested. No real payment should be made during testing.</p>
 </div>
 </main>
@@ -47,8 +47,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <script>
 const SUPABASE_URL = "https://sklfhctpuiyulnqaetla.supabase.co";
 
-// Replace this with your existing Supabase publishable key.
-// Do not use your Paystack Secret Key here.
 const SUPABASE_KEY = "sb_publishable_22D2ypQZ2TA5cURrf1_wPA_ELX6w8ve";
 
 const supabaseClient = window.supabase.createClient(
@@ -125,7 +123,11 @@ async function startPayment() {
     quantity: Number(item.quantity || 1)
   }));
 
-  if (items.some(item => !item.id || !Number.isInteger(item.quantity) || item.quantity < 1)) {
+  if (items.some(item =>
+    !item.id ||
+    !Number.isInteger(item.quantity) ||
+    item.quantity < 1
+  )) {
     message.textContent = "Your cart contains an invalid product. Please return to shopping and add it again.";
     return;
   }
@@ -141,16 +143,36 @@ async function startPayment() {
       }
     );
 
-    if (error) throw error;
+    if (error) {
+      let details = error.message || "Payment function failed.";
+
+      if (error.context) {
+        try {
+          const response = await error.context.clone().json();
+          details = response.error || response.message || JSON.stringify(response);
+        } catch {
+          try {
+            details = await error.context.clone().text() || details;
+          } catch {}
+        }
+      }
+
+      throw new Error(details);
+    }
+
     if (!data || !data.authorization_url) {
-      throw new Error(data?.error || "Unable to start payment.");
+      throw new Error(data?.error || "The payment service did not return a payment link.");
     }
 
     window.location.href = data.authorization_url;
 
   } catch (error) {
-    console.error(error);
-    message.textContent = error.message || "Payment could not be started. Please try again.";
+    console.error("RoadmanNova payment error:", error);
+
+    message.textContent =
+      "Payment error: " +
+      (error.message || "Payment could not be started. Please try again.");
+
     button.disabled = false;
     button.textContent = "Continue to Payment";
   }
@@ -160,4 +182,3 @@ showCart();
 </script>
 </body>
 </html>
-
