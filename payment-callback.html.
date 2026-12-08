@@ -46,7 +46,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     const SUPABASE_URL = "https://sklfhctpuiyulnqaetla.supabase.co";
-    const SUPABASE_KEY = "PASTE_YOUR_EXISTING_SB_PUBLISHABLE_KEY_HERE";
+    const SUPABASE_KEY = "sb_publishable_22D2ypQZ2TA5cURrf1_wPA_ELX6w8ve";
 
     async function verifyPayment() {
       const heading = document.getElementById("heading");
